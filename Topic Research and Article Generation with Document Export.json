@@ -1,0 +1,318 @@
+{
+  "name": "Topic Research and Article Generation with Document Export",
+  "nodes": [
+    {
+      "parameters": {
+        "public": true,
+        "initialMessages": "Welcome! I can help you create research-based articles.\n\nPlease provide:\n1. The topic you want to research\n2. Your preferred format (PDF or DOCX)",
+        "options": {
+          "subtitle": "Generate well-researched articles on any topic",
+          "title": "AI Research & Writing Assistant",
+          "responseMode": "streaming"
+        }
+      },
+      "id": "891ae2bf-6ac6-4755-a2fc-ebd36f3c0811",
+      "name": "Chat Trigger",
+      "type": "@n8n/n8n-nodes-langchain.chatTrigger",
+      "typeVersion": 1.4,
+      "position": [
+        240,
+        304
+      ],
+      "webhookId": "7a6b2310-d7db-429e-a402-7a99f921779b"
+    },
+    {
+      "parameters": {
+        "options": {
+          "systemMessage": "You are a coordinator agent that helps users create research-based articles. You have access to two specialized agents:\n\n1. Research Agent - Use this to gather information about the topic\n2. Writing Agent - Use this to create the article based on research\n\nWorkflow:\n1. First, use the Research Agent to gather information about the user's topic\n2. Then, use the Writing Agent to create a well-structured article\n3. Finally, inform the user that their document is being prepared\n\nAlways delegate tasks to the appropriate agent. Be concise in your responses."
+        }
+      },
+      "id": "0ae19c90-844e-477b-9c59-7a6f4e429952",
+      "name": "Main Coordinator Agent",
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 3.1,
+      "position": [
+        608,
+        304
+      ]
+    },
+    {
+      "parameters": {
+        "model": "llama-3.3-70b-versatile",
+        "options": {}
+      },
+      "id": "4986f6ac-e581-42b9-8c04-475a8de3962e",
+      "name": "Groq Model (Main)",
+      "type": "@n8n/n8n-nodes-langchain.lmChatGroq",
+      "typeVersion": 1,
+      "position": [
+        464,
+        528
+      ],
+      "credentials": {
+        "groqApi": {
+          "id": "DZMctgvat3omdsI7",
+          "name": "Groq account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "toolDescription": "Research agent that gathers information about a topic using web search. Provide the topic to research.",
+        "text": "={{ $json.input }}",
+        "options": {}
+      },
+      "id": "63263293-0c81-4c06-adc1-59e3725c90fa",
+      "name": "Research Agent",
+      "type": "@n8n/n8n-nodes-langchain.agentTool",
+      "typeVersion": 2.2,
+      "position": [
+        592,
+        528
+      ]
+    },
+    {
+      "parameters": {
+        "model": "llama-3.3-70b-versatile",
+        "options": {}
+      },
+      "id": "46e374bd-d1d1-43fb-a50a-ac8b63270eca",
+      "name": "Groq Model (Research)",
+      "type": "@n8n/n8n-nodes-langchain.lmChatGroq",
+      "typeVersion": 1,
+      "position": [
+        608,
+        736
+      ],
+      "credentials": {
+        "groqApi": {
+          "id": "DZMctgvat3omdsI7",
+          "name": "Groq account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "url": "https://serpapi.com/search",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpQueryAuth",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "engine",
+              "value": "google"
+            },
+            {
+              "name": "q",
+              "value": "={{ $json.query }}"
+            }
+          ]
+        },
+        "options": {},
+        "optimizeResponse": true,
+        "dataField": "organic_results",
+        "fieldsToInclude": "selected",
+        "fields": "title,snippet,link"
+      },
+      "id": "ab2f48bb-570c-4d74-819b-40a342424056",
+      "name": "SerpAPI Search",
+      "type": "n8n-nodes-base.httpRequestTool",
+      "typeVersion": 4.4,
+      "position": [
+        752,
+        736
+      ],
+      "credentials": {
+        "httpQueryAuth": {
+          "id": "mls0P3HlHDz8G2Rt",
+          "name": "Query Auth account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "toolDescription": "Writing agent that creates well-structured articles based on research findings. Provide the research data and topic.",
+        "text": "={{ $json.input }}",
+        "options": {
+          "systemMessage": "You are an expert writer. Create comprehensive, well-structured articles based on the research provided. Include an introduction, main body with clear sections, and a conclusion. Use professional language and ensure the content flows naturally."
+        }
+      },
+      "id": "1b39959a-e6eb-4639-b6c4-0d30ca6668bf",
+      "name": "Writing Agent",
+      "type": "@n8n/n8n-nodes-langchain.agentTool",
+      "typeVersion": 2.2,
+      "position": [
+        880,
+        528
+      ]
+    },
+    {
+      "parameters": {
+        "model": "llama-3.3-70b-versatile",
+        "options": {}
+      },
+      "id": "4e6c5ee6-bc35-4ded-809b-352f92527cff",
+      "name": "Groq Model (Writing)",
+      "type": "@n8n/n8n-nodes-langchain.lmChatGroq",
+      "typeVersion": 1,
+      "position": [
+        960,
+        736
+      ],
+      "credentials": {
+        "groqApi": {
+          "id": "DZMctgvat3omdsI7",
+          "name": "Groq account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "toText",
+        "sourceProperty": "output",
+        "options": {
+          "fileName": "={{ $json.output.includes(\"PDF\") || $json.output.includes(\"pdf\") ? \"article.pdf\" : \"article.docx\" }}"
+        }
+      },
+      "id": "60b4b511-7fc4-412f-9328-b4090032bbea",
+      "name": "Convert to Document",
+      "type": "n8n-nodes-base.convertToFile",
+      "typeVersion": 1.1,
+      "position": [
+        1248,
+        304
+      ]
+    },
+    {
+      "parameters": {
+        "respondWith": "binary",
+        "options": {}
+      },
+      "id": "db87a81c-0e00-4bad-ad35-b2dd371680d8",
+      "name": "Send Download Link",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.5,
+      "position": [
+        1472,
+        304
+      ]
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Chat Trigger": {
+      "main": [
+        [
+          {
+            "node": "Main Coordinator Agent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Main Coordinator Agent": {
+      "main": [
+        [
+          {
+            "node": "Convert to Document",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Groq Model (Main)": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Main Coordinator Agent",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Research Agent": {
+      "ai_tool": [
+        [
+          {
+            "node": "Main Coordinator Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Groq Model (Research)": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Research Agent",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "SerpAPI Search": {
+      "ai_tool": [
+        [
+          {
+            "node": "Research Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Writing Agent": {
+      "ai_tool": [
+        [
+          {
+            "node": "Main Coordinator Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Groq Model (Writing)": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Writing Agent",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Convert to Document": {
+      "main": [
+        [
+          {
+            "node": "Send Download Link",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate",
+    "availableInMCP": false
+  },
+  "versionId": "55b3bafd-1b36-41dd-936e-4fea08ade6c0",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "60a8cc8ebd6c035c6609c7c580502242b1eaefb4aa8dd7526bc56584d2ca0177"
+  },
+  "nodeGroups": [],
+  "id": "DyHC7kMScR4KQkcj",
+  "tags": []
+}
